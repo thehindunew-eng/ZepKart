@@ -36,7 +36,6 @@ export async function seedDemo() {
   const vendorHash = await hashPassword(VENDOR_PASSWORD);
   const customerHash = await hashPassword(CUSTOMER_PASSWORD);
   const wholesalerHash = await hashPassword(WHOLESALER_PASSWORD);
-  const adminHash = await hashPassword(ADMIN_PASSWORD);
 
   await db.transaction(async (tx) => {
     const vendors = await tx
@@ -48,7 +47,10 @@ export async function seedDemo() {
       .values(DEMO_CUSTOMERS.map((c) => ({ email: c.email, name: c.name, phone: c.phone, role: "customer", passwordHash: customerHash })))
       .returning();
 
-    await tx.insert(users).values({ email: DEMO_ADMIN.email, name: DEMO_ADMIN.name, phone: DEMO_ADMIN.phone, role: "admin", passwordHash: adminHash });
+    if (process.env.NODE_ENV !== "production") {
+      const adminHash = await hashPassword(ADMIN_PASSWORD);
+      await tx.insert(users).values({ email: DEMO_ADMIN.email, name: DEMO_ADMIN.name, phone: DEMO_ADMIN.phone, role: "admin", passwordHash: adminHash });
+    }
 
     const wholesalerUsers = await tx
       .insert(users)
