@@ -139,16 +139,16 @@ function HomeInner() {
                   </div>
                 ) : spotlight ? (
                   <>
-                    <div className="flex items-center justify-between gap-3 px-4 pt-3 sm:px-5 sm:pt-4">
-                      <p className="inline-flex min-w-0 items-center gap-2 text-[10px] font-black uppercase tracking-[0.12em] text-leaf-deep sm:text-[11px] sm:tracking-[0.16em]">
+                    <div className="flex items-center justify-between gap-3 px-3 pt-2 sm:px-5 sm:pt-4">
+                      <p className="inline-flex min-w-0 items-center gap-2 text-[9px] font-black uppercase tracking-[0.1em] text-leaf-deep sm:text-[11px] sm:tracking-[0.16em]">
                         <span className="live-dot h-2 w-2 shrink-0 rounded-full bg-leaf" />
                         <span className="truncate">Live · {spotlight.locality ? `${spotlight.locality} ${spotlight.shopName}` : spotlight.shopName}</span>
                       </p>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black ${spotlight.isOpen ? "bg-leaf/10 text-leaf-deep" : "bg-red-50 text-red-700"}`}>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black sm:px-2.5 sm:py-1 sm:text-[11px] ${spotlight.isOpen ? "bg-leaf/10 text-leaf-deep" : "bg-red-50 text-red-700"}`}>
                         {spotlight.isOpen ? "Open" : "Closed"}
                       </span>
                     </div>
-                    <Link href={`/stores/${spotlight.id}`} className="group relative mt-2.5 block h-28 overflow-hidden bg-gray-100 sm:mt-3 sm:h-48">
+                    <Link href={`/stores/${spotlight.id}`} className="group relative mt-2.5 block h-24 overflow-hidden bg-gray-100 sm:mt-3 sm:h-48">
                       {spotlight.dpUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={spotlight.dpUrl} alt={spotlight.shopName} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
@@ -161,7 +161,7 @@ function HomeInner() {
                         </span>
                       )}
                     </Link>
-                    <div className="p-3 pt-2 sm:p-5 sm:pt-4">
+                    <div className="p-2.5 pt-1.5 sm:p-5 sm:pt-4">
                       <Link href={`/stores/${spotlight.id}`} className="truncate text-[14px] font-black tracking-tight hover:text-leaf-deep sm:text-[17px]">
                         {spotlight.shopName}
                       </Link>
@@ -171,41 +171,41 @@ function HomeInner() {
                         {spotlightKm ? ` · ${spotlightKm} away` : ""}
                       </p>
                       {spotlightProducts.length > 0 && (
-                        <ul className="mt-2 divide-y divide-gray-100 border-y border-gray-100 sm:mt-4">
+                        <ul className="mt-1 divide-y divide-gray-100 border-y border-gray-100 sm:mt-4">
                           {spotlightProducts.map((p, index) => (
                             <li key={p.id} className={index > 1 ? "hidden sm:block" : ""}>
-                              <Link href={`/products/${p.id}`} className="group flex items-center gap-2 py-1 sm:gap-3 sm:py-2.5">
-                                <span className="relative block h-8 w-8 shrink-0 overflow-hidden rounded-lg bg-[#f3efe6] sm:h-11 sm:w-11 sm:rounded-xl">
+                              <Link href={`/products/${p.id}`} className="group flex items-center gap-1.5 py-0.5 sm:gap-3 sm:py-2.5">
+                                <span className="relative block h-7 w-7 shrink-0 overflow-hidden rounded-lg bg-[#f3efe6] sm:h-11 sm:w-11 sm:rounded-xl">
                                   <ProductImage src={p.imageUrl} category={p.category} alt={p.name} />
                                 </span>
-                                <span className="min-w-0 flex-1 truncate text-[11px] font-bold group-hover:text-leaf-deep sm:text-[13px]">
+                                <span className="min-w-0 flex-1 truncate text-[10.5px] font-bold group-hover:text-leaf-deep sm:text-[13px]">
                                   {p.name} <span className="font-semibold text-ink/45">· {p.weightLabel}</span>
                                 </span>
                                 <span className="shrink-0 text-right">
-                                  <span className="block text-[11px] font-black sm:text-[13px]">{money(p.price)}</span>
-                                  <span className="block text-[9px] font-bold text-leaf-deep sm:text-[10.5px]">In stock</span>
+                                  <span className="block text-[10.5px] font-black sm:text-[13px]">{money(p.price)}</span>
+                                  <span className="block text-[8.5px] font-bold text-leaf-deep sm:text-[10.5px]">In stock</span>
                                 </span>
                               </Link>
                             </li>
                           ))}
                         </ul>
                       )}
-                      <div className="mt-2 grid grid-cols-2 gap-2 sm:mt-4">
+                      <div className="mt-1 grid grid-cols-2 gap-2 sm:mt-4">
                         {spotlight.deliveryAvailable ? (
-                          <Link href={`/stores/${spotlight.id}`} className="btn3d inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-leaf text-[11px] font-black text-white hover:bg-leaf-deep sm:h-10 sm:text-[13px]">
+                          <Link href={`/stores/${spotlight.id}`} className="btn3d inline-flex h-8 items-center justify-center gap-1.5 rounded-full bg-leaf text-[10px] font-black text-white hover:bg-leaf-deep sm:h-10 sm:text-[13px]">
                             <Truck className="h-4 w-4" /> Delivery
                           </Link>
                         ) : (
-                          <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-gray-100 text-[11px] font-bold text-ink/40 sm:h-10 sm:text-[13px]">
+                          <span className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full bg-gray-100 text-[10px] font-bold text-ink/40 sm:h-10 sm:text-[13px]">
                             <Truck className="h-4 w-4" /> Delivery
                           </span>
                         )}
                         {spotlight.pickupAvailable ? (
-                          <Link href={`/stores/${spotlight.id}`} className="btn3d inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-sky-50 text-[11px] font-black text-sky-800 hover:bg-sky-100 sm:h-10 sm:text-[13px]">
+                          <Link href={`/stores/${spotlight.id}`} className="btn3d inline-flex h-8 items-center justify-center gap-1.5 rounded-full bg-sky-50 text-[10px] font-black text-sky-800 hover:bg-sky-100 sm:h-10 sm:text-[13px]">
                             <Footprints className="h-4 w-4" /> Pickup
                           </Link>
                         ) : (
-                          <span className="inline-flex h-9 items-center justify-center gap-1.5 rounded-full bg-gray-100 text-[11px] font-bold text-ink/40 sm:h-10 sm:text-[13px]">
+                          <span className="inline-flex h-8 items-center justify-center gap-1.5 rounded-full bg-gray-100 text-[10px] font-bold text-ink/40 sm:h-10 sm:text-[13px]">
                             <Footprints className="h-4 w-4" /> Pickup
                           </span>
                         )}
