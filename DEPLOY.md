@@ -1,37 +1,81 @@
-# Deploying ZepKart (Vercel + Postgres)
+# Ship & Launch ZepKart (public production)
 
-## 1. Create a Postgres database
-Any Postgres 14+ works (Vercel Postgres / Neon / Supabase). Copy its connection string.
+ZepKart is a Next.js 16 + React 19 + Drizzle/Postgres app. Media (ad videos/images) lives in Postgres
+(`media_files`), so you don't need S3 or object storage. Follow these steps in order.
 
-## 2. Set environment variables in Vercel (Project → Settings → Environment Variables)
-| Name | Required | Notes |
-| --- | --- | --- |
-| `DATABASE_URL` | yes | Postgres connection string (use the SSL URL your provider gives). |
-| `JWT_SECRET` | yes | Long random string. The app refuses to start in production without it. |
-| `ADMIN_ACCESS_PASSWORD` | yes | Password required for "Signup as admin". Without it, admin signup is disabled in production. |
-| `SEED_TOKEN` | optional | Only needed to call `POST /api/seed` for demo data. Remove it after seeding. |
+## 1. Create a production Postgres database
+Use Neon, Supabase, Vercel Postgres, Railway, or any Postgres 14+ server. Copy its **pooled/SSL**
+connection string. It will look like `postgresql://user:pass@host/db?sslmode=require`.
 
-## 3. Apply migrations (once per database, and after each new migration file)
-From a machine with the repo checked out:
-
+## 2. Generate secrets
 ```bash
-npm ci
-DATABASE_URL="<your connection string>" npm run db:migrate
+openssl rand -hex 32   # JWT_SECRET
+openssl rand -hex 32   # ADMIN_ACCESS_PASSWORD
+openssl rand -hex 32   # SEED_TOKEN (only if you plan to seed)
 ```
 
-## 4. Seed demo data (optional, first deploy only)
+## 3. Set environment variables on your host
+In Vercel: **Project → Settings → Environment Variables** (Production, Preview, Development).
+
+| Name | Required in prod | What it does |
+| --- | --- | --- |
+| `DATABASE_URL` | yes | Postgres SSL connection string |
+| `JWT_SECRET` | yes | Signs session cookies; the app refuses to run in prod without it |
+| `ADMIN_ACCESS_PASSWORD` | yes | Gate for "Signup as admin" on `/auth` |
+| `NEXT_PUBLIC_SITE_URL` | recommended | Public origin (no trailing slash), e.g. `https://zepkart.com`; drives sitemap & Open Graph |
+| `SEED_TOKEN` | optional | Secret for `POST /api/seed`; remove after seeding |
+| `DISABLE_DEMO_SEED` | recommended (`1`) | Stops `/auth` from auto-creating demo data on an empty DB |
+| `ENABLE_DEMO` / `NEXT_PUBLIC_ENABLE_DEMO` | leave unset | Demo one-click logins are **OFF** in production by default. Only set to `1` for a private demo |
+
+Never commit `.env.local` or put real secrets in the repo.
+
+## 4. Apply database migrations (once per database, and after each new migration)
+```bash
+npm ci
+DATABASE_URL="<your production connection string>" npm run db:migrate
+```
+Run this from your laptop or CI before pointing traffic at the new DB. Migrations are in `drizzle/`.
+
+## 5. Deploy
+**Vercel (easiest):** Import the GitHub repo → Framework: Next.js → Build command `npm run build` → Deploy.
+Then set a custom domain under **Project → Settings → Domains** and update `NEXT_PUBLIC_SITE_URL` to
+match, then redeploy.
+
+**Docker (Railway / Render / Fly.io / VPS):** this repo includes a standalone `Dockerfile` and
+`.dockerignore`. Build with `docker build -t zepkart .` and run with
+`docker run -p 3000:3000 --env-file .env.local zepkart`, passing the prod env vars above.
+Point a reverse proxy with TLS at port 3000.
+
+## 6. Optional: seed sample data (private/staging only)
+Only do this if you want sample stores/products for a demo, **not** for a real public launch:
 ```bash
 curl -X POST https://<your-domain>/api/seed -H "x-seed-token: <SEED_TOKEN>"
 ```
-Seeding is not idempotent; the endpoint returns `{"seeded":false}` if data already exists.
+Seeding is not idempotent; it returns `{"seeded":false}` if data already exists. Remove `SEED_TOKEN`
+afterwards. With `DISABLE_DEMO_SEED=1` and `ENABLE_DEMO` unset, demo accounts cannot be created or
+logged into on a public deployment.
 
-The demo buttons on `/auth` also create this data on their first click if the database is empty.
-To keep production free of demo accounts, set `DISABLE_DEMO_SEED=1` and seed only from a trusted machine.
+## 7. Verify the launch
+```bash
+curl -fsS https://<your-domain>/api/health     # {"ok":true}
+curl -fsS https://<your-domain>/manifest.webmanifest
+curl -fsS https://<your-domain>/sitemap.xml
+curl -fsS https://<your-domain>/robots.txt
+```
+Then in a real browser:
+- Open `/auth`, create a customer account and sign in; place a test order.
+- Check `/stores`, `/contact`, `/privacy`, `/terms`.
+- Confirm the demo buttons and demo password table are **not** visible on `/auth`.
+- Confirm HTTPS/security headers (`curl -I https://<your-domain>/`).
+- On mobile: "Add to Home Screen" / "Install app" works (PWA manifest + icons).
 
-## 5. Deploy
-Import the GitHub repo in Vercel (framework: Next.js). Build command `npm run build`.
-Demo accounts are listed on `/auth`. Change or remove them before accepting real customers.
+## What's already set up for launch
+- **Installable PWA:** `public/manifest.webmanifest`, 192/512/apple-touch icons, `public/icon.svg`, metadata & `theme-color` in `src/app/layout.tsx`.
+- **SEO:** page metadata, Open Graph/Twitter cards, `src/app/sitemap.ts`, `src/app/robots.ts` (blocks `/admin/`, `/vendor/`, `/wholesaler/`, `/api/`, cart/orders/profile/chats).
+- **Legal:** `/privacy` and `/terms` (dated 31 Dec 2026 — review with your own business details before going live).
+- **Security:** HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` in `next.config.ts`; admin signup gated by `ADMIN_ACCESS_PASSWORD`; `JWT_SECRET` required in prod; demo login API and demo UI hidden in prod.
+- **CI:** `.github/workflows/ci.yml` runs lint, typecheck, and build on pushes and PRs.
 
 ## Notes
-- Uploaded ad videos (max 60 s) and images are stored in Postgres (`media_files`), so no object storage is needed.
-- Demo featured clips are served from `public/demo-ads/`.
+- Uploaded ad videos (max 60 s) and images are stored in Postgres (`media_files`); featured demo clips are served from `public/demo-ads/`.
+- `DEPLOY.md`'s `npm run db:migrate` uses `drizzle-orm` migrations — keep `drizzle/` in git.

@@ -9,6 +9,10 @@ const demoInput = z.object({ role: z.enum(DEMO_ROLES) });
 
 /** One-click demo login. Creates the demo data on first use, then signs in the chosen role. */
 export const POST = route(async (req) => {
+  // Public-launch guard: demo logins are disabled in production unless explicitly enabled.
+  if (process.env.NODE_ENV === "production" && process.env.ENABLE_DEMO !== "1") {
+    fail(404, "Not found");
+  }
   const { role } = demoInput.parse(await req.json());
   const ready = await ensureDemoData();
   if (!ready) fail(503, "Demo accounts are turned off on this server.");
