@@ -1,0 +1,19 @@
+{
+  "name": "ZepKart — Groceries from NCR stores",
+  "short_name": "ZepKart",
+  "description": "Order from neighbourhood stores in Delhi, Noida and Gurugram. Pickup or delivery, chat and bargain.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f7f9",
+  "theme_color": "#16a34a",
+  "categories": ["shopping", "food", "utilities"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

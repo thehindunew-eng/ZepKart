@@ -16,19 +16,20 @@ type Role = "customer" | "vendor" | "wholesaler";
 /** "admin" is a separate form reached only from the login tab, and needs the admin access password. */
 type Mode = "login" | "signup" | "admin";
 
-const DEMO = {
-  customer: { email: "customer@zepkart.demo", password: "customer123", label: "Customer", icon: ShoppingBag },
-  vendor: { email: "vendor1@zepkart.demo", password: "vendor123", label: "Vendor", icon: Store },
-  wholesaler: { email: "wholesaler1@zepkart.demo", password: "wholesaler123", label: "Wholesaler", icon: Warehouse },
-} as const;
+/** Demo buttons are shown in dev, and in production only when NEXT_PUBLIC_ENABLE_DEMO=1. */
+const SHOW_DEMO = process.env.NODE_ENV !== "production" || process.env.NEXT_PUBLIC_ENABLE_DEMO === "1";
 
-/** Shown under the demo buttons so every seeded login is easy to find. */
-const DEMO_LOGINS = [
-  { role: "Customer", email: "customer@zepkart.demo", password: "customer123" },
-  { role: "Vendor", email: "vendor1@zepkart.demo", password: "vendor123" },
-  { role: "Wholesaler", email: "wholesaler1@zepkart.demo", password: "wholesaler123" },
-  { role: "Admin", email: "admin@zepkart.demo", password: "admin123" },
-];
+type DemoKey = "customer" | "vendor" | "wholesaler";
+type DemoEntry = { label: string; icon: typeof ShoppingBag };
+// NOTE: demo credentials intentionally live only server-side (src/lib/seed.ts) and are
+// never shipped to the browser. The buttons below post only the role to /api/auth/demo.
+const DEMO: Record<DemoKey, DemoEntry> = SHOW_DEMO
+  ? {
+      customer: { label: "Customer", icon: ShoppingBag },
+      vendor: { label: "Vendor", icon: Store },
+      wholesaler: { label: "Wholesaler", icon: Warehouse },
+    }
+  : ({} as Record<DemoKey, DemoEntry>);
 
 const ROLE_COPY: Record<Role, { label: string; hint: string; shopLabel: string }> = {
   customer: { label: "Customer", hint: "Shop nearby stores and compare prices.", shopLabel: "" },
@@ -57,7 +58,7 @@ function AuthInner() {
     router.refresh();
   };
 
-  const demoLogin = async (kind: keyof typeof DEMO) => {
+  const demoLogin = async (kind: DemoKey) => {
     setBusy(kind);
     setErr(null);
     try {
@@ -114,6 +115,7 @@ function AuthInner() {
           <h1 className="mt-2 text-[34px] font-black leading-tight tracking-tight sm:text-[44px]">Groceries from stores near you, at the best price.</h1>
           <p className="mt-3 max-w-lg text-[15px] text-ink/65">Shops, customers and wholesalers, all on one app.</p>
 
+          {SHOW_DEMO && (
           <div className="mt-8 grid gap-3 sm:grid-cols-3">
             {(Object.keys(DEMO) as (keyof typeof DEMO)[]).map((k) => {
               const D = DEMO[k];
@@ -134,25 +136,8 @@ function AuthInner() {
               );
             })}
           </div>
+          )}
           {err && !busy && <p className="mt-4 text-[13px] font-semibold text-red-700">{err}</p>}
-
-          <details className="mt-6 rounded-2xl border border-gray-200 bg-white p-4 text-[13px]">
-            <summary className="cursor-pointer font-bold text-ink">Demo logins</summary>
-            <table className="mt-3 w-full text-left">
-              <thead className="text-[11.5px] uppercase tracking-wider text-ink/45">
-                <tr><th className="py-1.5 font-bold">Role</th><th className="py-1.5 font-bold">Email</th><th className="py-1.5 font-bold">Password</th></tr>
-              </thead>
-              <tbody className="font-semibold text-ink/80">
-                {DEMO_LOGINS.map((d) => (
-                  <tr key={d.role} className="border-t border-gray-100">
-                    <td className="py-2 pr-3">{d.role}</td>
-                    <td className="py-2 pr-3 font-mono text-[12px]">{d.email}</td>
-                    <td className="py-2 font-mono text-[12px]">{d.password}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </details>
         </section>
 
         <section className="rounded-3xl border border-gray-200 bg-white p-6 sm:p-8">
