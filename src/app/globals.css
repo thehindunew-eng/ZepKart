@@ -14,9 +14,12 @@ html {
 }
 body {
   font-family: var(--font-sans);
-  background: #f6f7f9;
+  background: #f8f6f0;
   color: #0c1222;
   -webkit-font-smoothing: antialiased;
+}
+::selection {
+  background: rgba(22, 163, 74, 0.25);
 }
 
 /* Cards */

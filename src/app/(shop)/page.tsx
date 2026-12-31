@@ -3,91 +3,261 @@
 import { Suspense, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Store, Film, MapPin, ArrowRight } from "lucide-react";
-import { SearchBox } from "@/components/SearchBox";
+import { Store, Film, ArrowRight, Zap, MessageCircle, Truck, Footprints, MapPin, ShoppingBag } from "lucide-react";
 import { useApi } from "@/hooks/useApi";
 import { useLocation } from "@/hooks/useLocation";
 import { ProductCard, StoreCard, type ShopProduct, type ShopStore } from "@/components/cards";
-import { Button, EmptyState, Skeleton, VisitStoreButton } from "@/components/ui";
+import { EmptyState, ProductImage, Skeleton, VisitStoreButton } from "@/components/ui";
 import { useAuth } from "@/components/AuthProvider";
-import { CITIES, CATEGORIES } from "@/lib/ncr";
-import { CATEGORY_EMOJI, cn } from "@/lib/utils";
+import { CATEGORIES } from "@/lib/ncr";
+import { CATEGORY_EMOJI, cn, money } from "@/lib/utils";
 
 type AdItem = { id: string; title: string; description: string | null; videoUrl: string; durationSec: number; storeId: string; storeName: string; storeLocality: string | null; city: string };
-type SortKey = "default" | "price" | "distance";
 
-const SORTS: { key: SortKey; label: string }[] = [
-  { key: "price", label: "Cheapest first" },
-  { key: "distance", label: "Nearest first" },
-  { key: "default", label: "Relevant" },
-];
+const formatKm = (km: number | null | undefined) => (km == null ? null : `${Number(Number(km).toFixed(1))} km`);
 
 function HomeInner() {
   const params = useSearchParams();
   const { user } = useAuth();
   const point = useLocation();
-  const [city, setCity] = useState<string>("");
   const [category, setCategory] = useState<string>("");
-  const [sort, setSort] = useState<SortKey>("price");
   const q = params.get("q")?.trim() ?? "";
   const geo = `lat=${point.lat}&lng=${point.lng}`;
 
-  const storeQs = new URLSearchParams({ ...(city ? { city } : {}), ...(q ? { q } : {}), sort: sort === "distance" ? "distance" : "default" });
-  const productQs = new URLSearchParams({ ...(city ? { city } : {}), ...(q ? { q } : {}), ...(category ? { category } : {}), sort, limit: "24" });
+  const storeQs = new URLSearchParams({ ...(q ? { q } : {}) });
+  const productQs = new URLSearchParams({ ...(q ? { q } : {}), ...(category ? { category } : {}), sort: "price", limit: "120" });
 
   const ads = useApi<{ ads: AdItem[] }>("/api/featured");
   const stores = useApi<{ stores: ShopStore[] }>(`/api/stores?${storeQs}&${geo}`, { poll: 30000 });
   const products = useApi<{ products: ShopProduct[] }>(`/api/products?${productQs}&${geo}`, { poll: 30000 });
 
-  const adList = useMemo(() => (ads.data?.ads ?? []).filter((a) => !city || a.city === city), [ads.data, city]);
+  const adList = ads.data?.ads ?? [];
+  const storeList = stores.data?.stores ?? [];
+  const productList = useMemo(() => products.data?.products ?? [], [products.data]);
+  const openCount = storeList.filter((s) => s.isOpen).length;
+  const inStockCount = productList.filter((p) => p.available).length;
+  const spotlight = storeList.find((s) => s.isOpen) ?? storeList[0];
+  const spotlightProducts = spotlight ? productList.filter((p) => p.storeId === spotlight.id && p.available).slice(0, 3) : [];
   const isCustomerView = user?.role !== "vendor" && user?.role !== "wholesaler";
 
+  const availableByPrice = useMemo(
+    () => [...productList].filter((p) => p.available).sort((a, b) => a.price - b.price),
+    [productList],
+  );
+
+  const rails = useMemo(() => {
+    if (q) return [];
+    if (category) {
+      return availableByPrice.length ? [{ id: category, title: category, items: availableByPrice.slice(0, 24) }] : [];
+    }
+    const out: { id: string; title: string; items: ShopProduct[] }[] = [];
+    if (availableByPrice.length) out.push({ id: "picked", title: "Picked for you", items: availableByPrice.slice(0, 12) });
+    const essentials = availableByPrice.filter((p) => p.category === "Grocery" || p.category === "Staples");
+    if (essentials.length) out.push({ id: "essentials", title: "Everyday essentials", items: essentials.slice(0, 12) });
+    for (const c of CATEGORIES) {
+      if (c === "Grocery" || c === "Staples") continue;
+      const items = availableByPrice.filter((p) => p.category === c);
+      if (items.length) out.push({ id: c, title: c, items: items.slice(0, 12) });
+    }
+    const sweets = availableByPrice.filter((p) => p.category === "Snacks" && /cookie|candy|chocolate|sweet/i.test(p.name));
+    if (sweets.length) out.push({ id: "sweets", title: "Sweets & treats", items: sweets.slice(0, 12) });
+    return out;
+  }, [availableByPrice, category, q]);
+
+  const spotlightKm = formatKm(spotlight?.distanceKm);
+
   return (
-    <div className="space-y-8">
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#052e16] via-leaf-deep to-leaf p-6 text-white sm:p-9">
-        <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-white/10" />
-        <div className="pointer-events-none absolute bottom-0 right-24 h-40 w-40 rounded-full bg-gold/30 blur-2xl" />
-        <div className="relative max-w-xl">
-          <p className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[12px] font-bold">
-            <MapPin className="h-3.5 w-3.5" /> Delhi · Noida · Gurugram
-          </p>
-          <h1 className="mt-3 text-[28px] font-black leading-tight tracking-tight sm:text-[38px]">Groceries from stores near you</h1>
-          <p className="mt-2 text-[14.5px] text-white/80">Compare prices across nearby shops and pick up or get it delivered.</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {["", ...CITIES].map((c) => (
-              <button key={c || "all"} onClick={() => setCity(c)} className={cn("rounded-full px-4 py-2 text-[13px] font-bold transition", city === c ? "bg-white text-ink" : "bg-white/15 text-white hover:bg-white/25")}>
-                {c || "All NCR"}
-              </button>
-            ))}
+    <div className="space-y-10">
+      {/* Hero */}
+      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#04240f] via-[#0b3d20] to-[#166534] text-white shadow-[0_24px_60px_rgba(4,36,15,0.35)]">
+        <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
+        <div className="pointer-events-none absolute -left-16 bottom-0 h-56 w-56 rounded-full bg-amber-300/20 blur-3xl" />
+        <div className="pointer-events-none absolute right-40 top-10 hidden h-24 w-24 rounded-full border border-white/10 lg:block" />
+        <div className="relative p-6 sm:p-9 lg:p-10">
+          <div className="flex flex-wrap items-center gap-2 text-[12px] font-bold">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur">
+              <span className="live-dot h-1.5 w-1.5 rounded-full bg-emerald-300" />
+              {stores.loading && !stores.data ? "Stores open" : `${openCount} store${openCount === 1 ? "" : "s"} open`}
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur">
+              <Zap className="h-3.5 w-3.5 text-amber-300" /> 10-min pickup · 30-min delivery
+            </span>
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur">
+              <MessageCircle className="h-3.5 w-3.5 text-amber-300" /> Bargain in chat
+            </span>
+          </div>
+
+          <div className="mt-7 grid items-start gap-8 lg:grid-cols-[1.05fr_0.95fr]">
+            <div>
+              <h1 className="max-w-xl text-[34px] font-black leading-[1.05] tracking-tight sm:text-[46px] lg:text-[52px]">
+                Your bazaar, <span className="text-amber-300">live</span> from the store shelf.
+              </h1>
+              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-white/75">
+                See real stock with photos, price and weight. Compare nearby shops, then choose pickup or delivery. Local stores update their listings in real time.
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <a href="#live-stores" className="btn3d inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-black text-[#052e16] hover:bg-amber-50">
+                  <Store className="h-4 w-4" /> Shop live stores
+                </a>
+                <Link href="/auth?role=vendor&mode=signup" className="btn3d inline-flex h-11 items-center gap-2 rounded-full bg-amber-400 px-5 text-[14px] font-black text-[#231603] hover:bg-amber-300">
+                  Become a vendor — free
+                </Link>
+                <a href={adList.length ? "#featured-stores" : "#live-stores"} className="btn3d inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 text-[14px] font-black text-white backdrop-blur hover:bg-white/20">
+                  <Film className="h-4 w-4" /> Watch store ads
+                </a>
+              </div>
+
+              <div className="mt-8 grid max-w-lg grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-5">
+                <div className="pr-4">
+                  <p className="text-[24px] font-black leading-none">{stores.loading && !stores.data ? "—" : storeList.length}</p>
+                  <p className="mt-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white/55">Live stores</p>
+                </div>
+                <div className="px-4">
+                  <p className="text-[24px] font-black leading-none">{products.loading && !products.data ? "—" : inStockCount}</p>
+                  <p className="mt-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white/55">Items in stock</p>
+                </div>
+                <div className="pl-4">
+                  <p className="text-[24px] font-black leading-none">{adList.length ? adList.length : "—"}</p>
+                  <p className="mt-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white/55">Store ads live</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Live store spotlight */}
+            <div className="space-y-3">
+              <div className="overflow-hidden rounded-[24px] bg-white text-ink shadow-[0_20px_50px_rgba(0,0,0,0.35)]">
+                {stores.loading && !stores.data ? (
+                  <div className="space-y-3 p-5">
+                    <Skeleton className="h-5 w-2/3" />
+                    <Skeleton className="h-44 w-full" />
+                    <Skeleton className="h-5 w-1/2" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                ) : spotlight ? (
+                  <>
+                    <div className="flex items-center justify-between gap-3 px-5 pt-4">
+                      <p className="inline-flex min-w-0 items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-leaf-deep">
+                        <span className="live-dot h-2 w-2 shrink-0 rounded-full bg-leaf" />
+                        <span className="truncate">Live · {spotlight.locality ? `${spotlight.locality} ${spotlight.shopName}` : spotlight.shopName}</span>
+                      </p>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-black ${spotlight.isOpen ? "bg-leaf/10 text-leaf-deep" : "bg-red-50 text-red-700"}`}>
+                        {spotlight.isOpen ? "Open" : "Closed"}
+                      </span>
+                    </div>
+                    <Link href={`/stores/${spotlight.id}`} className="group relative mt-3 block h-44 overflow-hidden bg-gray-100 sm:h-48">
+                      {spotlight.dpUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={spotlight.dpUrl} alt={spotlight.shopName} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+                      ) : (
+                        <span className="grid h-full w-full place-items-center bg-gradient-to-br from-leaf/15 to-gold/20 text-5xl">🏪</span>
+                      )}
+                      {spotlightKm && (
+                        <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 rounded-full bg-ink/70 px-2.5 py-1 text-[11px] font-bold text-white backdrop-blur">
+                          <MapPin className="h-3 w-3" /> {spotlightKm} away
+                        </span>
+                      )}
+                    </Link>
+                    <div className="p-5 pt-4">
+                      <Link href={`/stores/${spotlight.id}`} className="truncate text-[17px] font-black tracking-tight hover:text-leaf-deep">
+                        {spotlight.shopName}
+                      </Link>
+                      <p className="mt-0.5 text-[12.5px] text-ink/55">
+                        {spotlight.locality ? `${spotlight.locality} · ` : ""}
+                        {spotlight.city}
+                        {spotlightKm ? ` · ${spotlightKm} away` : ""}
+                      </p>
+                      {spotlightProducts.length > 0 && (
+                        <ul className="mt-4 divide-y divide-gray-100 border-y border-gray-100">
+                          {spotlightProducts.map((p) => (
+                            <li key={p.id}>
+                              <Link href={`/products/${p.id}`} className="group flex items-center gap-3 py-2.5">
+                                <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[#f3efe6]">
+                                  <ProductImage src={p.imageUrl} category={p.category} alt={p.name} />
+                                </span>
+                                <span className="min-w-0 flex-1 truncate text-[13px] font-bold group-hover:text-leaf-deep">
+                                  {p.name} <span className="font-semibold text-ink/45">· {p.weightLabel}</span>
+                                </span>
+                                <span className="shrink-0 text-right">
+                                  <span className="block text-[13px] font-black">{money(p.price)}</span>
+                                  <span className="block text-[10.5px] font-bold text-leaf-deep">In stock</span>
+                                </span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                      <div className="mt-4 grid grid-cols-2 gap-2">
+                        {spotlight.deliveryAvailable ? (
+                          <Link href={`/stores/${spotlight.id}`} className="btn3d inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-leaf text-[13px] font-black text-white hover:bg-leaf-deep">
+                            <Truck className="h-4 w-4" /> Delivery
+                          </Link>
+                        ) : (
+                          <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-gray-100 text-[13px] font-bold text-ink/40">
+                            <Truck className="h-4 w-4" /> Delivery
+                          </span>
+                        )}
+                        {spotlight.pickupAvailable ? (
+                          <Link href={`/stores/${spotlight.id}`} className="btn3d inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-sky-50 text-[13px] font-black text-sky-800 hover:bg-sky-100">
+                            <Footprints className="h-4 w-4" /> Pickup
+                          </Link>
+                        ) : (
+                          <span className="inline-flex h-10 items-center justify-center gap-1.5 rounded-full bg-gray-100 text-[13px] font-bold text-ink/40">
+                            <Footprints className="h-4 w-4" /> Pickup
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="p-6 text-center">
+                    <span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-leaf/10 text-leaf-deep">
+                      <Store className="h-7 w-7" />
+                    </span>
+                    <p className="mt-3 text-[16px] font-black">Fresh shelves are being stocked</p>
+                    <p className="mx-auto mt-1 max-w-xs text-[13px] text-ink/55">New NCR stores are joining ZepKart. Own a store? Open yours and be the first on the shelf.</p>
+                    <Link href="/auth?role=vendor&mode=signup" className="btn3d mt-4 inline-flex h-10 items-center gap-1.5 rounded-full bg-leaf px-5 text-[13.5px] font-black text-white hover:bg-leaf-deep">
+                      Start selling <ArrowRight className="h-4 w-4" />
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              <Link href="/chats" className="flex items-center gap-3 rounded-[20px] border border-white/15 bg-white/10 p-4 backdrop-blur transition hover:bg-white/15">
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-400 text-[#231603]">
+                  <MessageCircle className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-[14px] font-black">Chat with stores</span>
+                  <span className="block truncate text-[12px] text-white/65">Ask, compare and order locally</span>
+                </span>
+                <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-white/60" />
+              </Link>
+            </div>
           </div>
         </div>
       </section>
 
-      <div className="md:hidden">
-        <SearchBox />
-      </div>
-
-      <section className="no-scrollbar -mx-4 flex gap-3 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-        <CategoryChip label="All" emoji="🛒" active={!category} onClick={() => setCategory("")} />
-        {CATEGORIES.map((c) => (
-          <CategoryChip key={c} label={c} emoji={CATEGORY_EMOJI[c] ?? "🛍️"} active={category === c} onClick={() => setCategory(category === c ? "" : c)} />
-        ))}
-      </section>
-
-
+      {/* Featured store ads */}
       {(ads.loading || adList.length > 0) && (
-        <section className="space-y-3">
-          <SectionHead icon={<Film className="h-4 w-4" />} title="Featured from stores" />
+        <section id="featured-stores" className="scroll-mt-28 space-y-3">
+          <SectionHead
+            icon={
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-leaf/10 text-leaf-deep">
+                <Film className="h-4 w-4" />
+              </span>
+            }
+            title="Featured store ads"
+            subtitle="Short clips from local shops"
+          />
           {ads.loading ? (
             <div className="flex gap-4 overflow-hidden">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-60 w-64 shrink-0" />)}</div>
           ) : (
             <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
               {adList.map((a) => (
-                <div key={a.id} className="w-[250px] shrink-0 snap-start overflow-hidden rounded-2xl border border-gray-200 bg-white">
+                <div key={a.id} className="w-[250px] shrink-0 snap-start overflow-hidden rounded-[22px] border border-[#e9e2d5] bg-white shadow-[0_1px_2px_rgba(60,45,20,0.05)]">
                   <div className="relative aspect-[9/13] max-h-[280px] bg-black">
-                    { }
                     <video src={a.videoUrl} muted autoPlay loop playsInline className="h-full w-full object-cover" />
-                    <span className="absolute left-2.5 top-2.5 rounded-md bg-black/60 px-1.5 py-0.5 text-[11px] font-bold text-white">{a.durationSec}s</span>
+                    <span className="absolute left-2.5 top-2.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">{a.durationSec}s</span>
                   </div>
                   <div className="space-y-2 p-3.5">
                     <p className="clamp2 text-[13.5px] font-extrabold leading-snug">{a.title}</p>
@@ -101,78 +271,170 @@ function HomeInner() {
         </section>
       )}
 
-      <section className="space-y-3">
+      {/* Live stores */}
+      <section id="live-stores" className="scroll-mt-28 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
-          <SectionHead icon={<Store className="h-4 w-4" />} title={q ? `Stores matching “${q}”` : "Stores near you"} />
-          <p className="text-[12.5px] font-semibold text-ink/50">{point.precise ? "Using your location" : `Distances from ${point.label}`}</p>
+          <div>
+            <h2 className="flex items-center gap-2.5 text-[22px] font-black tracking-tight">
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-leaf/10 text-leaf-deep">
+                <Store className="h-4 w-4" />
+              </span>
+              {q ? `Stores matching “${q}”` : "Live stores near you"}
+            </h2>
+            <p className="mt-1.5 text-[13px] text-ink/55">
+              <span className="font-bold text-leaf-deep">Green = open now</span> · tap a store for inventory, facilities and contact options
+            </p>
+          </div>
+          <div className="text-right">
+            <span className="inline-flex items-center rounded-full border border-[#e9e2d5] bg-white px-3 py-1 text-[12px] font-black text-ink/70 shadow-sm">
+              {storeList.length} store{storeList.length === 1 ? "" : "s"}
+            </span>
+            <p className="mt-1 hidden text-[11.5px] font-semibold text-ink/45 sm:block">{point.precise ? "Using your location" : `Distances from ${point.label}`}</p>
+          </div>
         </div>
         {stores.loading && !stores.data ? (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-56" />)}</div>
-        ) : (stores.data?.stores.length ?? 0) === 0 ? (
-          <div className="rounded-2xl border border-gray-200 bg-white">
-            <EmptyState title="No stores found here yet" body="Try another area or clear the search." action={<Button variant="soft" onClick={() => setCity("")}>Show all NCR</Button>} />
+        ) : storeList.length === 0 ? (
+          <div className="rounded-[24px] border border-[#e9e2d5] bg-white">
+            <EmptyState
+              title="No stores found here yet"
+              body="New NCR stores are joining every week. Try another area, clear the search, or open your own shop."
+              action={
+                q ? (
+                  <Link href="/" className="btn3d inline-flex h-10 items-center rounded-full bg-ink px-5 text-[13.5px] font-bold text-white hover:bg-gray-800">
+                    Show all stores
+                  </Link>
+                ) : (
+                  <Link href="/auth?role=vendor&mode=signup" className="btn3d inline-flex h-10 items-center gap-1.5 rounded-full bg-leaf px-5 text-[13.5px] font-black text-white hover:bg-leaf-deep">
+                    Open your store <ArrowRight className="h-4 w-4" />
+                  </Link>
+                )
+              }
+            />
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {stores.data!.stores.map((s) => <StoreCard key={s.id} s={s} />)}
+            {storeList.map((s) => <StoreCard key={s.id} s={s} />)}
           </div>
         )}
       </section>
 
+      {/* Categories */}
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <SectionHead icon={<Store className="h-4 w-4" />} title={category ? category : "Items available now"} />
-          <div className="no-scrollbar flex gap-2 overflow-x-auto">
-            {SORTS.map((s) => (
-              <button
-                key={s.key}
-                onClick={() => setSort(s.key)}
-                className={cn("shrink-0 rounded-full border px-3.5 py-1.5 text-[12.5px] font-bold transition", sort === s.key ? "border-ink bg-ink text-white" : "border-gray-200 bg-white text-ink/70 hover:border-gray-300")}
-              >
-                {s.label}
-              </button>
-            ))}
-          </div>
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="text-[18px] font-black tracking-tight">Shop by category</h2>
+          {category && (
+            <button onClick={() => setCategory("")} className="text-[12.5px] font-bold text-leaf-deep hover:underline">
+              Clear filter
+            </button>
+          )}
         </div>
-        {products.loading && !products.data ? (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-72" />)}</div>
-        ) : (products.data?.products.length ?? 0) === 0 ? (
-          <div className="rounded-2xl border border-gray-200 bg-white">
-            <EmptyState title="Nothing matches right now" body="Stores update stock live. Check back soon or try another search." />
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
-            {products.data!.products.map((p) => <ProductCard key={p.id} p={p} />)}
-          </div>
-        )}
+        <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+          <CategoryTile label="All items" emoji="🛒" active={!category} onClick={() => setCategory("")} />
+          {CATEGORIES.map((c) => (
+            <CategoryTile key={c} label={c} emoji={CATEGORY_EMOJI[c] ?? "🛍️"} active={category === c} onClick={() => setCategory(category === c ? "" : c)} />
+          ))}
+        </div>
       </section>
+
+      {/* Products */}
+      {q ? (
+        <section className="space-y-3">
+          <SectionHead
+            icon={
+              <span className="grid h-9 w-9 place-items-center rounded-xl bg-leaf/10 text-leaf-deep">
+                <ShoppingBag className="h-4 w-4" />
+              </span>
+            }
+            title={`Results for “${q}”`}
+            subtitle={`${productList.length} item${productList.length === 1 ? "" : "s"} across nearby stores`}
+          />
+          {products.loading && !products.data ? (
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-72" />)}</div>
+          ) : productList.length === 0 ? (
+            <div className="rounded-[24px] border border-[#e9e2d5] bg-white">
+              <EmptyState title="Nothing matches right now" body="Stores update stock live. Try a different search or browse the live stores above." />
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-4">
+              {productList.map((p) => <ProductCard key={p.id} p={p} />)}
+            </div>
+          )}
+        </section>
+      ) : products.loading && !products.data ? (
+        <section className="space-y-3">
+          <Skeleton className="h-6 w-44" />
+          <div className="flex gap-3.5 overflow-hidden">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-[300px] w-[200px] shrink-0" />)}</div>
+        </section>
+      ) : rails.length === 0 ? (
+        <div className="rounded-[24px] border border-[#e9e2d5] bg-white">
+          <EmptyState title="No live items yet" body="Stores update stock live. Check back soon or open a shop to put the first items on the shelf." />
+        </div>
+      ) : (
+        rails.map((r) => <ProductRail key={r.id} title={r.title} items={r.items} />)
+      )}
 
       {isCustomerView && (
-        <Link href="/auth?role=vendor&mode=signup" className="flex flex-col items-start justify-between gap-4 rounded-2xl border border-gray-200 bg-white p-6 transition hover:shadow-md sm:flex-row sm:items-center">
-          <div>
-            <p className="text-[16px] font-extrabold">Have a store in NCR?</p>
-            <p className="text-[13.5px] text-ink/60">Open your shop on ZepKart and start taking bookings.</p>
+        <section className="relative flex flex-col items-start justify-between gap-4 overflow-hidden rounded-[28px] bg-gradient-to-br from-[#04240f] via-[#0b3d20] to-[#166534] p-6 text-white shadow-[0_20px_50px_rgba(4,36,15,0.3)] sm:flex-row sm:items-center sm:p-8">
+          <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-amber-300/20 blur-3xl" />
+          <div className="relative">
+            <p className="text-[18px] font-black tracking-tight">Have a store in NCR?</p>
+            <p className="mt-1 text-[13.5px] text-white/70">Open your shop on ZepKart and start taking bookings.</p>
           </div>
-          <span className="btn-dark inline-flex h-10 items-center gap-1.5 rounded-full px-5 text-[13.5px] font-bold">
+          <Link href="/auth?role=vendor&mode=signup" className="btn3d relative inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-amber-400 px-6 text-[14px] font-black text-[#231603] hover:bg-amber-300">
             Start selling <ArrowRight className="h-4 w-4" />
-          </span>
-        </Link>
+          </Link>
+        </section>
       )}
     </div>
   );
 }
 
-function CategoryChip({ label, emoji, active, onClick }: { label: string; emoji: string; active: boolean; onClick: () => void }) {
+function ProductRail({ title, items }: { title: string; items: ShopProduct[] }) {
+  if (!items.length) return null;
   return (
-    <button onClick={onClick} className={cn("flex min-w-[84px] shrink-0 flex-col items-center gap-1.5 rounded-2xl border p-2.5 text-center transition", active ? "border-leaf bg-leaf/5" : "border-gray-200 bg-white hover:border-gray-300")}>
-      <span className="grid h-11 w-11 place-items-center rounded-full bg-gray-50 text-2xl">{emoji}</span>
-      <span className={cn("line-clamp-2 text-[11.5px] font-bold leading-tight", active ? "text-leaf-deep" : "text-ink/75")}>{label}</span>
+    <section className="space-y-3">
+      <div className="flex items-end justify-between gap-3">
+        <h2 className="text-[20px] font-black tracking-tight">{title}</h2>
+        <p className="shrink-0 text-[12.5px] font-semibold text-ink/45">Swipe to explore</p>
+      </div>
+      <div className="no-scrollbar -mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+        {items.map((p) => (
+          <div key={p.id} className="w-[184px] shrink-0 snap-start sm:w-[204px]">
+            <ProductCard p={p} compact />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function CategoryTile({ label, emoji, active, onClick }: { label: string; emoji: string; active: boolean; onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="group flex w-[72px] shrink-0 flex-col items-center gap-1.5" aria-pressed={active}>
+      <span
+        className={cn(
+          "grid h-14 w-14 place-items-center rounded-full border text-[26px] shadow-sm transition duration-300 group-hover:-translate-y-0.5",
+          active ? "border-leaf bg-leaf/10 ring-2 ring-leaf/30" : "border-[#e9e2d5] bg-white",
+        )}
+      >
+        {emoji}
+      </span>
+      <span className={cn("line-clamp-2 text-center text-[11px] font-bold leading-tight", active ? "text-leaf-deep" : "text-ink/70")}>{label}</span>
     </button>
   );
 }
 
-function SectionHead({ icon, title }: { icon: React.ReactNode; title: string }) {
-  return <h2 className="flex items-center gap-2 text-[19px] font-black tracking-tight">{icon} {title}</h2>;
+function SectionHead({ icon, title, subtitle }: { icon?: React.ReactNode; title: string; subtitle?: string }) {
+  return (
+    <div>
+      <h2 className="flex items-center gap-2.5 text-[20px] font-black tracking-tight">
+        {icon}
+        {title}
+      </h2>
+      {subtitle && <p className="mt-1 text-[12.5px] text-ink/50">{subtitle}</p>}
+    </div>
+  );
 }
 
 export default function HomePage() {
