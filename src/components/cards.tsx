@@ -80,9 +80,9 @@ export function ProductCard({ p, showStore = true, compact = false }: { p: ShopP
   const canBuy = p.available && p.storeOpen !== false;
   const distance = p.distanceKm != null ? `${Number(Number(p.distanceKm).toFixed(1))} km` : null;
   return (
-    <div className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-[#e9e2d5] bg-white shadow-[0_1px_2px_rgba(60,45,20,0.05)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(52,64,36,0.14)]">
+    <div className={`group flex h-full flex-col overflow-hidden border border-[#e5e7eb] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,23,42,0.12)] ${compact ? "rounded-2xl sm:rounded-[20px]" : "rounded-[20px]"}`}>
       <div className="relative">
-        <Link href={`/products/${p.id}`} className="relative block aspect-[4/3] overflow-hidden bg-[#f3efe6]">
+        <Link href={`/products/${p.id}`} className={`relative block overflow-hidden bg-[#f3f4f6] ${compact ? "aspect-square" : "aspect-[4/3]"}`}>
           <ProductImage src={p.imageUrl} category={p.category} alt={p.name} className={`transition duration-500 group-hover:scale-105 ${!p.available ? "grayscale" : ""}`} />
           {off > 0 && p.available && <span className="absolute left-2.5 top-2.5 rounded-full bg-leaf px-2 py-0.5 text-[10.5px] font-black tracking-wide text-white shadow-sm">{off}% OFF</span>}
           {!p.available && (
@@ -90,7 +90,7 @@ export function ProductCard({ p, showStore = true, compact = false }: { p: ShopP
               <span className="rounded-full bg-ink px-2.5 py-1 text-[10.5px] font-black uppercase tracking-wide text-white">Out of stock</span>
             </span>
           )}
-          <span className="absolute bottom-2.5 left-2.5 rounded-full bg-white/92 px-2 py-0.5 text-[10.5px] font-bold text-ink/80 shadow-sm backdrop-blur">{p.weightLabel}</span>
+          <span className="absolute bottom-2 left-2 rounded-full bg-white/95 px-2 py-0.5 text-[10px] font-bold text-ink/80 shadow-sm backdrop-blur">{p.weightLabel}</span>
         </Link>
         {compact && p.available && canBuy && inBasket === 0 && (
           <button
@@ -108,12 +108,12 @@ export function ProductCard({ p, showStore = true, compact = false }: { p: ShopP
           </div>
         )}
       </div>
-      <div className="flex flex-1 flex-col p-3">
+      <div className={`flex flex-1 flex-col ${compact ? "p-2.5 sm:p-3" : "p-3"}`}>
         <div className="flex items-baseline gap-1.5">
-          <span className="text-[15px] font-black tracking-tight">{money(p.price)}</span>
-          {p.mrp > p.price && <span className="text-[11.5px] font-semibold text-ink/40 line-through">{money(p.mrp)}</span>}
+          <span className={`${compact ? "text-[13.5px] sm:text-[15px]" : "text-[15px]"} font-black tracking-tight`}>{money(p.price)}</span>
+          {p.mrp > p.price && <span className="text-[10px] font-semibold text-ink/40 line-through sm:text-[11.5px]">{money(p.mrp)}</span>}
         </div>
-        <Link href={`/products/${p.id}`} className="mt-1 line-clamp-2 min-h-[2.6em] text-[13.5px] font-semibold leading-snug text-ink hover:text-leaf-deep">
+        <Link href={`/products/${p.id}`} className={`mt-0.5 line-clamp-2 min-h-[2.5em] font-semibold leading-snug text-ink hover:text-leaf-deep ${compact ? "text-[11.5px] sm:text-[13px]" : "text-[13.5px]"}`}>
           {p.name}
         </Link>
         {showStore && (
@@ -145,10 +145,10 @@ export function ProductCard({ p, showStore = true, compact = false }: { p: ShopP
   );
 }
 
-export function StoreCard({ s }: { s: ShopStore }) {
+export function StoreCard({ s, className = "" }: { s: ShopStore; className?: string }) {
   return (
-    <Link href={`/stores/${s.id}`} className="group overflow-hidden rounded-[22px] border border-[#e9e2d5] bg-white shadow-[0_1px_2px_rgba(60,45,20,0.05)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_rgba(52,64,36,0.14)]">
-      <div className="relative h-40 overflow-hidden bg-gray-100">
+    <Link href={`/stores/${s.id}`} className={`group overflow-hidden rounded-[20px] border border-[#e5e7eb] bg-white shadow-[0_1px_2px_rgba(15,23,42,0.05)] transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_28px_rgba(15,23,42,0.12)] sm:rounded-[22px] ${className}`}>
+      <div className="relative h-28 overflow-hidden bg-gray-100 sm:h-36">
         {s.dpUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={s.dpUrl} alt={s.shopName} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
@@ -163,13 +163,13 @@ export function StoreCard({ s }: { s: ShopStore }) {
           <Star className="h-3 w-3 fill-amber-400 text-amber-400" /> {Number(s.rating ?? 4.5).toFixed(1)}
         </span>
       </div>
-      <div className="p-4">
-        <p className="truncate text-[15.5px] font-black tracking-tight">{s.shopName}</p>
-        <p className="mt-0.5 truncate text-[12.5px] text-ink/55">
+      <div className="p-3 sm:p-4">
+        <p className="truncate text-[14px] font-black tracking-tight sm:text-[15.5px]">{s.shopName}</p>
+        <p className="mt-0.5 truncate text-[11px] text-ink/55 sm:text-[12.5px]">
           {s.locality ? `${s.locality}, ` : ""}
           {s.city} · {s.category}
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-1.5 text-[11.5px] font-bold">
+        <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold sm:mt-3 sm:text-[11.5px]">
           {s.deliveryAvailable && (
             <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2.5 py-1 text-green-800">
               <Truck className="h-3.5 w-3.5" /> Delivery
