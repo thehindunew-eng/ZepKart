@@ -1,10 +1,10 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { DEMO_ADMIN, DEMO_CUSTOMERS, DEMO_VENDORS, DEMO_WHOLESALERS } from "@/lib/seed-data";
+import { DEMO_CUSTOMERS, DEMO_VENDORS, DEMO_WHOLESALERS } from "@/lib/seed-data";
 import { seedDemo } from "@/lib/seed";
 
-export const DEMO_ROLES = ["customer", "vendor", "wholesaler", "admin"] as const;
+export const DEMO_ROLES = ["customer", "vendor", "wholesaler"] as const;
 export type DemoRole = (typeof DEMO_ROLES)[number];
 
 /** The seeded account that stands in for each demo role on the /auth page. */
@@ -12,7 +12,6 @@ export const DEMO_ACCOUNT_EMAIL: Record<DemoRole, string> = {
   customer: DEMO_CUSTOMERS[0].email,
   vendor: DEMO_VENDORS[0].email,
   wholesaler: DEMO_WHOLESALERS[0].email,
-  admin: DEMO_ADMIN.email,
 };
 
 async function demoDataPresent() {

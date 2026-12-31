@@ -24,10 +24,12 @@ In Vercel: **Project → Settings → Environment Variables** (Production, Previ
 | `ADMIN_ACCESS_PASSWORD` | yes | Gate for "Signup as admin" on `/auth` |
 | `NEXT_PUBLIC_SITE_URL` | recommended | Public origin (no trailing slash), e.g. `https://zepkart.com`; drives sitemap & Open Graph |
 | `SEED_TOKEN` | optional | Secret for `POST /api/seed`; remove after seeding |
-| `DISABLE_DEMO_SEED` | recommended (`1`) | Stops `/auth` from auto-creating demo data on an empty DB |
-| `ENABLE_DEMO` / `NEXT_PUBLIC_ENABLE_DEMO` | leave unset | Demo one-click logins are **OFF** in production by default. Only set to `1` for a private demo |
+| `DISABLE_DEMO_SEED` | recommended (`1`) when demos are off | Stops `/auth` from auto-creating demo data on an empty DB |
+| `ENABLE_DEMO` / `NEXT_PUBLIC_ENABLE_DEMO` | leave unset unless demos are intended | Set both to `1` to expose public customer/vendor/wholesaler one-click demos. The demo endpoint never grants admin access. |
 
 Never commit `.env.local` or put real secrets in the repo.
+Public demo accounts share writable sample data. Use a dedicated demo database rather than a database containing real customer or vendor records. `DISABLE_DEMO_SEED=1` must be unset for first-use demo seeding to work.
+If the seeded admin account may have been used before this protection is deployed, rotate `JWT_SECRET` once to invalidate existing sessions (this signs out all users).
 
 ## 4. Apply database migrations (once per database, and after each new migration)
 ```bash
@@ -65,7 +67,7 @@ curl -fsS https://<your-domain>/robots.txt
 Then in a real browser:
 - Open `/auth`, create a customer account and sign in; place a test order.
 - Check `/stores`, `/contact`, `/privacy`, `/terms`.
-- Confirm the demo buttons and demo password table are **not** visible on `/auth`.
+- If demos are disabled, confirm the demo buttons are not visible on `/auth`. If enabled, confirm only customer, vendor, and wholesaler demo buttons appear; admin signup remains separately gated by `ADMIN_ACCESS_PASSWORD`.
 - Confirm HTTPS/security headers (`curl -I https://<your-domain>/`).
 - On mobile: "Add to Home Screen" / "Install app" works (PWA manifest + icons).
 
@@ -73,7 +75,7 @@ Then in a real browser:
 - **Installable PWA:** `public/manifest.webmanifest`, 192/512/apple-touch icons, `public/icon.svg`, metadata & `theme-color` in `src/app/layout.tsx`.
 - **SEO:** page metadata, Open Graph/Twitter cards, `src/app/sitemap.ts`, `src/app/robots.ts` (blocks `/admin/`, `/vendor/`, `/wholesaler/`, `/api/`, cart/orders/profile/chats).
 - **Legal:** `/privacy` and `/terms` (dated 31 Dec 2026 — review with your own business details before going live).
-- **Security:** HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` in `next.config.ts`; admin signup gated by `ADMIN_ACCESS_PASSWORD`; `JWT_SECRET` required in prod; demo login API and demo UI hidden in prod.
+- **Security:** HSTS, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` in `next.config.ts`; admin signup gated by `ADMIN_ACCESS_PASSWORD`; `JWT_SECRET` required in prod; public demo logins are opt-in and limited to customer/vendor/wholesaler.
 - **CI:** `.github/workflows/ci.yml` runs lint, typecheck, and build on pushes and PRs.
 
 ## Notes

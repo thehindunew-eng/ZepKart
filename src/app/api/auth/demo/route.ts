@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 const demoInput = z.object({ role: z.enum(DEMO_ROLES) });
 
-/** One-click demo login. Creates the demo data on first use, then signs in the chosen role. */
+/** One-click public demo login. Admin access is never available through this route. */
 export const POST = route(async (req) => {
   // Public-launch guard: demo logins are disabled in production unless explicitly enabled.
   if (process.env.NODE_ENV === "production" && process.env.ENABLE_DEMO !== "1") {
