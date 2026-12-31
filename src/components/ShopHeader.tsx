@@ -102,7 +102,12 @@ export function ShopHeader() {
     return (
       <Link
         href={href}
-        className={cn("btn3d flex items-center gap-2 rounded-full px-3.5 py-2 text-[13.5px] font-bold transition", active ? "bg-ink text-white" : "bg-transparent text-ink/70 hover:bg-gray-100", isShopHome && hideOnMobileHome && "hidden sm:flex")}
+        className={cn(
+          "btn3d flex items-center rounded-full font-bold transition",
+          isShopHome ? "gap-1.5 px-2.5 py-2 text-[12px] sm:gap-2 sm:px-3.5 sm:text-[13.5px]" : "gap-2 px-3.5 py-2 text-[13.5px]",
+          active ? "bg-ink text-white" : "bg-transparent text-ink/70 hover:bg-gray-100",
+          isShopHome && hideOnMobileHome && "hidden sm:flex",
+        )}
       >
         {icon}
         <span className="hidden xl:inline">{label}</span>
@@ -112,21 +117,24 @@ export function ShopHeader() {
 
   return (
     <header className={cn("sticky top-0 z-40 border-b border-gray-200 bg-white", isCustomer && isShopHome && "home-shop-header")}>
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
-        <Logo showWordmarkOnMobile={isCustomer && isShopHome} />
+      <div className={cn(
+        "mx-auto flex max-w-7xl items-center",
+        isCustomer && isShopHome ? "gap-2 px-3 py-1 sm:gap-5 sm:px-6 sm:py-3" : "gap-3 px-4 py-3 sm:gap-5 sm:px-6",
+      )}>
+        <Logo />
 
         {isCustomer && (
           <SearchBox className="hidden flex-1 md:block" inputClassName="mx-auto block max-w-xl" />
         )}
 
         <nav className="ml-auto flex items-center gap-1">
-          {isCustomer && navItem("/orders", "Orders", <Package className="h-4 w-4" />, true)}
-          {isCustomer && navItem("/chats", "Chats", <MessageCircle className="h-4 w-4" />, true)}
+          {isCustomer && navItem("/orders", "Orders", <Package className="h-4 w-4" />, !isShopHome)}
+          {isCustomer && navItem("/chats", "Chats", <MessageCircle className="h-4 w-4" />, !isShopHome)}
           {isVendor && navItem("/vendor", "Dashboard", <LayoutDashboard className="h-4 w-4" />)}
           {isWholesaler && navItem("/wholesaler", "Wholesale", <Warehouse className="h-4 w-4" />)}
           {isAdmin && navItem("/admin", "Admin", <ShieldCheck className="h-4 w-4" />)}
           {isCustomer && (
-            <Link href="/cart" className="btn3d relative flex items-center gap-2 rounded-full bg-gray-100 px-3.5 py-2 text-[13.5px] font-bold text-ink hover:bg-gray-200">
+            <Link href="/cart" className={cn("btn3d relative flex items-center rounded-full bg-gray-100 font-bold text-ink hover:bg-gray-200", isShopHome ? "gap-1.5 px-2.5 py-2 text-[12px] sm:gap-2 sm:px-3.5 sm:text-[13.5px]" : "gap-2 px-3.5 py-2 text-[13.5px]")}>
               <ShoppingBag className="h-4 w-4" />
               <span className="hidden sm:inline">Basket</span>
               {count > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-leaf px-1.5 text-[11px] font-black text-white">{count}</span>}
@@ -166,17 +174,17 @@ export function ShopHeader() {
               )}
             </div>
           ) : (
-            <Link href="/auth" className="btn3d ml-1 inline-flex h-10 items-center rounded-full bg-ink px-5 text-[13.5px] font-bold text-white hover:bg-gray-800">
+            <Link href="/auth" className={cn("btn3d ml-1 inline-flex items-center rounded-full bg-ink font-bold text-white hover:bg-gray-800", isShopHome ? "h-9 px-3 text-[12px] sm:h-10 sm:px-5 sm:text-[13.5px]" : "h-10 px-5 text-[13.5px]")}>
               Log in
             </Link>
           )}
         </nav>
       </div>
       {isCustomer && (
-        <div className="px-4 pb-3 md:hidden">
+        <div className={cn("md:hidden", isShopHome ? "px-3 pb-2" : "px-4 pb-3")}>
           <SearchBox
             placeholder="Search items or stores"
-            inputClassName={isShopHome ? "!rounded-2xl !py-3 !text-[15px]" : undefined}
+            inputClassName={isShopHome ? "!rounded-xl !py-1.5 !text-[14px]" : undefined}
           />
         </div>
       )}

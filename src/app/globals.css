@@ -23,6 +23,9 @@ body {
     border-color: #e7ece7;
     box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
   }
+  .home-shop-header input.field {
+    padding-block: 8px !important;
+  }
 }
 ::selection {
   background: rgba(22, 163, 74, 0.25);
