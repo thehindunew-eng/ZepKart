@@ -87,8 +87,8 @@ function HomeInner() {
             </span>
           </div>
 
-          <div className="mt-7 grid items-start gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-            <div>
+          <div className="mt-7 grid min-w-0 items-start gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+            <div className="min-w-0">
               <h1 className="max-w-xl text-[34px] font-black leading-[1.05] tracking-tight sm:text-[46px] lg:text-[52px]">
                 Your bazaar, <span className="text-amber-300">live</span> from the store shelf.
               </h1>
@@ -124,7 +124,7 @@ function HomeInner() {
             </div>
 
             {/* Live store spotlight */}
-            <div className="space-y-3">
+            <div className="min-w-0 space-y-3">
               <div className="overflow-hidden rounded-[24px] bg-white text-ink shadow-[0_20px_50px_rgba(0,0,0,0.35)]">
                 {stores.loading && !stores.data ? (
                   <div className="space-y-3 p-5">
