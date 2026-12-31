@@ -43,7 +43,7 @@ function menuFor(role: string | undefined, loggedIn: boolean): MenuItem[] {
 }
 
 /** ZepKart logo. Click to open the menu (profile, orders, contact and more). */
-export function Logo() {
+export function Logo({ showWordmarkOnMobile = false }: { showWordmarkOnMobile?: boolean }) {
   const { user, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const items = menuFor(user?.role, !!user);
@@ -52,7 +52,7 @@ export function Logo() {
     <div className="relative">
       <button onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="ZepKart menu" className="no-3d flex items-center gap-2 rounded-xl py-1 pr-2 hover:bg-gray-50">
         <span className="grid h-9 w-9 place-items-center rounded-xl bg-leaf text-[17px] font-black text-white">Z</span>
-        <span className="hidden text-[19px] font-black tracking-tight sm:inline">
+        <span className={cn("hidden text-[19px] font-black tracking-tight", showWordmarkOnMobile && "inline")}>
           Zep<span className="text-leaf">Kart</span>
         </span>
         <ChevronDown className={cn("hidden h-3.5 w-3.5 text-ink/50 transition sm:block", open && "rotate-180")} />
@@ -90,18 +90,19 @@ export function ShopHeader() {
   const { count } = useCart();
   const pathname = usePathname();
   const [menu, setMenu] = useState(false);
+  const isShopHome = pathname === "/";
   const role = user?.role;
   const isVendor = role === "vendor";
   const isWholesaler = role === "wholesaler";
   const isAdmin = role === "admin";
   const isCustomer = !isVendor && !isWholesaler && !isAdmin;
 
-  const navItem = (href: string, label: string, icon: React.ReactNode) => {
+  const navItem = (href: string, label: string, icon: React.ReactNode, hideOnMobileHome = false) => {
     const active = pathname === href || (href !== "/" && pathname.startsWith(href));
     return (
       <Link
         href={href}
-        className={cn("btn3d flex items-center gap-2 rounded-full px-3.5 py-2 text-[13.5px] font-bold transition", active ? "bg-ink text-white" : "bg-transparent text-ink/70 hover:bg-gray-100")}
+        className={cn("btn3d flex items-center gap-2 rounded-full px-3.5 py-2 text-[13.5px] font-bold transition", active ? "bg-ink text-white" : "bg-transparent text-ink/70 hover:bg-gray-100", isShopHome && hideOnMobileHome && "hidden sm:flex")}
       >
         {icon}
         <span className="hidden xl:inline">{label}</span>
@@ -110,17 +111,17 @@ export function ShopHeader() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b border-gray-200 bg-white">
+    <header className={cn("sticky top-0 z-40 border-b border-gray-200 bg-white", isCustomer && isShopHome && "home-shop-header")}>
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6">
-        <Logo />
+        <Logo showWordmarkOnMobile={isCustomer && isShopHome} />
 
         {isCustomer && (
           <SearchBox className="hidden flex-1 md:block" inputClassName="mx-auto block max-w-xl" />
         )}
 
         <nav className="ml-auto flex items-center gap-1">
-          {isCustomer && navItem("/orders", "Orders", <Package className="h-4 w-4" />)}
-          {isCustomer && navItem("/chats", "Chats", <MessageCircle className="h-4 w-4" />)}
+          {isCustomer && navItem("/orders", "Orders", <Package className="h-4 w-4" />, true)}
+          {isCustomer && navItem("/chats", "Chats", <MessageCircle className="h-4 w-4" />, true)}
           {isVendor && navItem("/vendor", "Dashboard", <LayoutDashboard className="h-4 w-4" />)}
           {isWholesaler && navItem("/wholesaler", "Wholesale", <Warehouse className="h-4 w-4" />)}
           {isAdmin && navItem("/admin", "Admin", <ShieldCheck className="h-4 w-4" />)}
@@ -173,7 +174,10 @@ export function ShopHeader() {
       </div>
       {isCustomer && (
         <div className="px-4 pb-3 md:hidden">
-          <SearchBox placeholder="Search items or stores" />
+          <SearchBox
+            placeholder="Search items or stores"
+            inputClassName={isShopHome ? "!rounded-2xl !py-3 !text-[15px]" : undefined}
+          />
         </div>
       )}
     </header>

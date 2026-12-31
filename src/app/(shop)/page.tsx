@@ -7,6 +7,7 @@ import { Store, Film, ArrowRight, Zap, MessageCircle, Truck, Footprints, MapPin,
 import { useApi } from "@/hooks/useApi";
 import { useLocation } from "@/hooks/useLocation";
 import { ProductCard, StoreCard, type ShopProduct, type ShopStore } from "@/components/cards";
+import { ShopHomeNav } from "@/components/ShopHomeNav";
 import { EmptyState, ProductImage, Skeleton, VisitStoreButton } from "@/components/ui";
 import { useAuth } from "@/components/AuthProvider";
 import { CATEGORIES } from "@/lib/ncr";
@@ -65,67 +66,71 @@ function HomeInner() {
   }, [availableByPrice, category, q]);
 
   const spotlightKm = formatKm(spotlight?.distanceKm);
+  const showHomeNav = !user || user.role === "customer";
 
   return (
-    <div className="space-y-7 sm:space-y-9">
+    <div id="home-top" className="space-y-6 pb-20 sm:space-y-9 sm:pb-0">
       {/* Hero */}
-      <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#04240f] via-[#0b3d20] to-[#166534] text-white shadow-[0_24px_60px_rgba(4,36,15,0.35)]">
+      <section className="relative overflow-hidden rounded-[24px] bg-gradient-to-br from-[#04240f] via-[#0b3d20] to-[#166534] text-white shadow-[0_24px_60px_rgba(4,36,15,0.28)] sm:rounded-[28px]">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
         <div className="pointer-events-none absolute -left-16 bottom-0 h-56 w-56 rounded-full bg-amber-300/20 blur-3xl" />
         <div className="pointer-events-none absolute right-40 top-10 hidden h-24 w-24 rounded-full border border-white/10 lg:block" />
-        <div className="relative p-6 sm:p-9 lg:p-10">
-          <div className="flex flex-wrap items-center gap-2 text-[12px] font-bold">
+        <div className="relative p-5 sm:p-9 lg:p-10">
+          <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-bold sm:gap-2 sm:text-[12px]">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur">
               <span className="live-dot h-1.5 w-1.5 rounded-full bg-emerald-300" />
               {stores.loading && !stores.data ? "Stores open" : `${openCount} store${openCount === 1 ? "" : "s"} open`}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur">
+            <span className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur sm:inline-flex">
               <Zap className="h-3.5 w-3.5 text-amber-300" /> 10-min pickup · 30-min delivery
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur">
+            <span className="hidden items-center gap-1.5 rounded-full border border-white/15 bg-white/10 px-3 py-1.5 backdrop-blur sm:inline-flex">
               <MessageCircle className="h-3.5 w-3.5 text-amber-300" /> Bargain in chat
             </span>
           </div>
 
-          <div className="mt-7 grid min-w-0 items-start gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
+          <div className="mt-4 grid min-w-0 items-start gap-4 sm:mt-7 sm:gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
             <div className="min-w-0">
-              <h1 className="max-w-xl text-[34px] font-black leading-[1.05] tracking-tight sm:text-[46px] lg:text-[52px]">
-                Your bazaar, <span className="text-amber-300">live</span> from the store shelf.
+              <h1 className="max-w-xl text-[30px] font-black leading-[1.04] tracking-tight sm:text-[46px] lg:text-[52px]">
+                Your bazaar, <span className="text-amber-300">live</span> from the neighborhood.
               </h1>
-              <p className="mt-4 max-w-lg text-[15px] leading-relaxed text-white/75">
-                See real stock with photos, price and weight. Compare nearby shops, then choose pickup or delivery. Local stores update their listings in real time.
+              <p className="mt-2.5 max-w-lg text-[14px] leading-relaxed text-white/80 sm:mt-4 sm:text-[15px]">
+                Browse live stock, compare nearby shops, then choose pickup or delivery.
               </p>
-              <div className="mt-6 flex flex-wrap gap-2.5">
-                <a href="#live-stores" className="btn3d inline-flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[14px] font-black text-[#052e16] hover:bg-amber-50">
-                  <Store className="h-4 w-4" /> Shop live stores
+              <div className="mt-4 flex flex-wrap gap-2 sm:mt-6 sm:gap-2.5">
+                <a href="#live-stores" className="btn3d inline-flex h-11 items-center gap-2 rounded-full bg-white px-4 text-[14px] font-black text-[#052e16] hover:bg-amber-50 sm:px-5">
+                  <Store className="h-4 w-4" /> <span className="sm:hidden">Shop stores</span><span className="hidden sm:inline">Shop live stores</span>
                 </a>
-                <Link href="/auth?role=vendor&mode=signup" className="btn3d inline-flex h-11 items-center gap-2 rounded-full bg-amber-400 px-5 text-[14px] font-black text-[#231603] hover:bg-amber-300">
+                <a href="#shop-categories" className="btn3d inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-3 text-[13px] font-black text-white backdrop-blur hover:bg-white/20 sm:px-5 sm:text-[14px]">
+                  <ShoppingBag className="h-4 w-4" /> Explore categories
+                </a>
+                <Link href="/auth?role=vendor&mode=signup" className="btn3d hidden h-11 items-center gap-2 rounded-full bg-amber-400 px-5 text-[14px] font-black text-[#231603] hover:bg-amber-300 sm:inline-flex">
                   Become a vendor — free
                 </Link>
-                <a href={adList.length ? "#featured-stores" : "#live-stores"} className="btn3d inline-flex h-11 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 text-[14px] font-black text-white backdrop-blur hover:bg-white/20">
+                <a href={adList.length ? "#featured-stores" : "#live-stores"} className="btn3d hidden h-11 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 text-[14px] font-black text-white backdrop-blur hover:bg-white/20 sm:inline-flex">
                   <Film className="h-4 w-4" /> Watch store ads
                 </a>
               </div>
 
-              <div className="mt-8 grid max-w-lg grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-5">
+              <div className="mt-5 hidden max-w-lg grid-cols-3 divide-x divide-white/15 border-t border-white/15 pt-4 sm:mt-8 sm:grid sm:pt-5">
                 <div className="pr-4">
-                  <p className="text-[24px] font-black leading-none">{stores.loading && !stores.data ? "—" : storeList.length}</p>
-                  <p className="mt-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white/55">Live stores</p>
+                  <p className="text-[21px] font-black leading-none sm:text-[24px]">{stores.loading && !stores.data ? "—" : storeList.length}</p>
+                  <p className="mt-1 text-[9px] font-black uppercase tracking-[0.14em] text-white/70 sm:mt-1.5 sm:text-[10px] sm:tracking-[0.18em]">Live stores</p>
                 </div>
                 <div className="px-4">
-                  <p className="text-[24px] font-black leading-none">{products.loading && !products.data ? "—" : inStockCount}</p>
-                  <p className="mt-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white/55">Items in stock</p>
+                  <p className="text-[21px] font-black leading-none sm:text-[24px]">{products.loading && !products.data ? "—" : inStockCount}</p>
+                  <p className="mt-1 text-[9px] font-black uppercase tracking-[0.14em] text-white/70 sm:mt-1.5 sm:text-[10px] sm:tracking-[0.18em]">Items in stock</p>
                 </div>
                 <div className="pl-4">
-                  <p className="text-[24px] font-black leading-none">{adList.length ? adList.length : "—"}</p>
-                  <p className="mt-1.5 text-[10px] font-black uppercase tracking-[0.18em] text-white/55">Store ads live</p>
+                  <p className="text-[21px] font-black leading-none sm:text-[24px]">{adList.length ? adList.length : "—"}</p>
+                  <p className="mt-1 text-[9px] font-black uppercase tracking-[0.14em] text-white/70 sm:mt-1.5 sm:text-[10px] sm:tracking-[0.18em]">Store ads live</p>
                 </div>
               </div>
             </div>
 
             {/* Live store spotlight */}
-            <div className="min-w-0 space-y-3">
-              <div className="overflow-hidden rounded-[24px] bg-white text-ink shadow-[0_20px_50px_rgba(0,0,0,0.35)]">
+            <div className="hidden min-w-0 space-y-2.5 sm:space-y-3 lg:block">
+            <div className="overflow-hidden rounded-[20px] bg-white text-ink shadow-[0_16px_38px_rgba(0,0,0,0.26)] sm:rounded-[24px] sm:shadow-[0_20px_50px_rgba(0,0,0,0.35)]">
                 {stores.loading && !stores.data ? (
                   <div className="space-y-3 p-5">
                     <Skeleton className="h-5 w-2/3" />
@@ -135,8 +140,8 @@ function HomeInner() {
                   </div>
                 ) : spotlight ? (
                   <>
-                    <div className="flex items-center justify-between gap-3 px-5 pt-4">
-                      <p className="inline-flex min-w-0 items-center gap-2 text-[11px] font-black uppercase tracking-[0.16em] text-leaf-deep">
+                    <div className="flex items-center justify-between gap-3 px-4 pt-3 sm:px-5 sm:pt-4">
+                      <p className="inline-flex min-w-0 items-center gap-2 text-[10px] font-black uppercase tracking-[0.12em] text-leaf-deep sm:text-[11px] sm:tracking-[0.16em]">
                         <span className="live-dot h-2 w-2 shrink-0 rounded-full bg-leaf" />
                         <span className="truncate">Live · {spotlight.locality ? `${spotlight.locality} ${spotlight.shopName}` : spotlight.shopName}</span>
                       </p>
@@ -144,7 +149,7 @@ function HomeInner() {
                         {spotlight.isOpen ? "Open" : "Closed"}
                       </span>
                     </div>
-                    <Link href={`/stores/${spotlight.id}`} className="group relative mt-3 block h-44 overflow-hidden bg-gray-100 sm:h-48">
+                    <Link href={`/stores/${spotlight.id}`} className="group relative mt-2.5 block h-32 overflow-hidden bg-gray-100 sm:mt-3 sm:h-48">
                       {spotlight.dpUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img src={spotlight.dpUrl} alt={spotlight.shopName} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
@@ -157,7 +162,7 @@ function HomeInner() {
                         </span>
                       )}
                     </Link>
-                    <div className="p-5 pt-4">
+                    <div className="p-4 pt-3 sm:p-5 sm:pt-4">
                       <Link href={`/stores/${spotlight.id}`} className="truncate text-[17px] font-black tracking-tight hover:text-leaf-deep">
                         {spotlight.shopName}
                       </Link>
@@ -167,9 +172,9 @@ function HomeInner() {
                         {spotlightKm ? ` · ${spotlightKm} away` : ""}
                       </p>
                       {spotlightProducts.length > 0 && (
-                        <ul className="mt-4 divide-y divide-gray-100 border-y border-gray-100">
-                          {spotlightProducts.map((p) => (
-                            <li key={p.id}>
+                        <ul className="mt-3 divide-y divide-gray-100 border-y border-gray-100 sm:mt-4">
+                          {spotlightProducts.map((p, index) => (
+                            <li key={p.id} className={index > 1 ? "hidden sm:block" : ""}>
                               <Link href={`/products/${p.id}`} className="group flex items-center gap-3 py-2.5">
                                 <span className="relative block h-11 w-11 shrink-0 overflow-hidden rounded-xl bg-[#f3efe6]">
                                   <ProductImage src={p.imageUrl} category={p.category} alt={p.name} />
@@ -222,13 +227,13 @@ function HomeInner() {
                 )}
               </div>
 
-              <Link href="/chats" className="flex items-center gap-3 rounded-[20px] border border-white/15 bg-white/10 p-4 backdrop-blur transition hover:bg-white/15">
-                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-amber-400 text-[#231603]">
-                  <MessageCircle className="h-5 w-5" />
+              <Link href="/chats" className="flex min-h-14 items-center gap-3 rounded-[18px] border border-white/15 bg-white/10 p-3 backdrop-blur transition hover:bg-white/15 sm:rounded-[20px] sm:p-4">
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-amber-400 text-[#231603] sm:h-11 sm:w-11 sm:rounded-2xl">
+                  <MessageCircle className="h-4 w-4 sm:h-5 sm:w-5" />
                 </span>
                 <span className="min-w-0">
-                  <span className="block text-[14px] font-black">Chat with stores</span>
-                  <span className="block truncate text-[12px] text-white/65">Ask, compare and order locally</span>
+                  <span className="block text-[13px] font-black sm:text-[14px]">Chat with stores</span>
+                  <span className="block truncate text-[11px] text-white/75 sm:text-[12px]">Ask, compare and order locally</span>
                 </span>
                 <ArrowRight className="ml-auto h-4 w-4 shrink-0 text-white/60" />
               </Link>
@@ -238,7 +243,7 @@ function HomeInner() {
       </section>
 
       {/* Categories */}
-      <section className="space-y-3">
+      <section id="shop-categories" className="scroll-mt-32 space-y-3">
         <div className="flex items-end justify-between gap-3">
           <h2 className="text-[17px] font-black tracking-tight sm:text-[18px]">Shop by category</h2>
           {category && (
@@ -247,7 +252,7 @@ function HomeInner() {
             </button>
           )}
         </div>
-        <div className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:gap-3 sm:px-0">
+        <div className="grid grid-cols-4 gap-x-2 gap-y-3 sm:flex sm:snap-x sm:gap-3 sm:overflow-x-auto sm:pb-1">
           <CategoryTile label="All items" emoji="🛒" active={!category} onClick={() => setCategory("")} />
           {CATEGORIES.map((c) => (
             <CategoryTile key={c} label={c} emoji={CATEGORY_EMOJI[c] ?? "🛍️"} active={category === c} onClick={() => setCategory(category === c ? "" : c)} />
@@ -301,7 +306,7 @@ function HomeInner() {
       </section>
 
       {/* Live stores */}
-      <section id="live-stores" className="scroll-mt-28 space-y-4">
+      <section id="live-stores" className="scroll-mt-32 space-y-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="flex items-center gap-2.5 text-[22px] font-black tracking-tight">
@@ -397,6 +402,7 @@ function HomeInner() {
           </Link>
         </section>
       )}
+      {showHomeNav && <ShopHomeNav />}
     </div>
   );
 }
@@ -422,11 +428,11 @@ function ProductRail({ title, items }: { title: string; items: ShopProduct[] }) 
 
 function CategoryTile({ label, emoji, active, onClick }: { label: string; emoji: string; active: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} className={cn("group flex h-[62px] w-[116px] shrink-0 snap-start items-center gap-2 rounded-2xl border px-2.5 text-left shadow-sm transition duration-200 sm:h-[68px] sm:w-[142px] sm:gap-2.5 sm:px-3", active ? "border-leaf bg-leaf/5 ring-1 ring-leaf/20" : "border-[#e9e2d5] bg-white hover:border-leaf/30")} aria-pressed={active}>
-      <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[20px] sm:h-10 sm:w-10 sm:text-[22px]", active ? "bg-leaf/10" : "bg-gray-50")}>
+    <button onClick={onClick} className={cn("group flex min-w-0 flex-col items-center gap-1.5 rounded-2xl px-1 py-1 text-center transition duration-200 sm:h-[68px] sm:w-[142px] sm:shrink-0 sm:snap-start sm:flex-row sm:gap-2.5 sm:border sm:px-3 sm:py-0 sm:text-left sm:shadow-sm", active ? "text-leaf-deep sm:border-leaf sm:bg-leaf/5 sm:ring-1 sm:ring-leaf/20" : "text-ink/75 sm:border-[#e9e2d5] sm:bg-white sm:hover:border-leaf/30")} aria-pressed={active}>
+      <span className={cn("grid aspect-square w-full max-w-[56px] shrink-0 place-items-center rounded-[18px] text-[24px] transition sm:aspect-auto sm:h-10 sm:w-10 sm:rounded-xl sm:text-[22px]", active ? "bg-leaf/10" : "bg-[#f0f7f1]")}>
         {emoji}
       </span>
-      <span className={cn("line-clamp-2 text-[10.5px] font-bold leading-tight sm:text-[11px]", active ? "text-leaf-deep" : "text-ink/70")}>{label}</span>
+      <span className="line-clamp-2 min-h-[2.4em] text-[10px] font-bold leading-[1.2] sm:min-h-0 sm:text-[11px]">{label}</span>
     </button>
   );
 }
