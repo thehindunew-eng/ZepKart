@@ -67,7 +67,7 @@ function HomeInner() {
   const spotlightKm = formatKm(spotlight?.distanceKm);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-7 sm:space-y-9">
       {/* Hero */}
       <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#04240f] via-[#0b3d20] to-[#166534] text-white shadow-[0_24px_60px_rgba(4,36,15,0.35)]">
         <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/20 blur-3xl" />
@@ -237,25 +237,42 @@ function HomeInner() {
         </div>
       </section>
 
+      {/* Categories */}
+      <section className="space-y-3">
+        <div className="flex items-end justify-between gap-3">
+          <h2 className="text-[17px] font-black tracking-tight sm:text-[18px]">Shop by category</h2>
+          {category && (
+            <button onClick={() => setCategory("")} className="text-[12.5px] font-bold text-leaf-deep hover:underline">
+              Clear filter
+            </button>
+          )}
+        </div>
+        <div className="no-scrollbar -mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:gap-3 sm:px-0">
+          <CategoryTile label="All items" emoji="🛒" active={!category} onClick={() => setCategory("")} />
+          {CATEGORIES.map((c) => (
+            <CategoryTile key={c} label={c} emoji={CATEGORY_EMOJI[c] ?? "🛍️"} active={category === c} onClick={() => setCategory(category === c ? "" : c)} />
+          ))}
+        </div>
+      </section>
+
       {/* Featured store ads */}
-      {(ads.loading || adList.length > 0) && (
-        <section id="featured-stores" className="scroll-mt-28 space-y-3">
+      <section id="featured-stores" className="scroll-mt-28 space-y-3">
           <SectionHead
             icon={
-              <span className="grid h-9 w-9 place-items-center rounded-xl bg-leaf/10 text-leaf-deep">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-leaf/10 text-leaf-deep sm:h-9 sm:w-9">
                 <Film className="h-4 w-4" />
               </span>
             }
             title="Featured store ads"
-            subtitle="Short clips from local shops"
+            subtitle="Sponsored stories and offers from nearby shops"
           />
           {ads.loading ? (
-            <div className="flex gap-4 overflow-hidden">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-60 w-64 shrink-0" />)}</div>
-          ) : (
-            <div className="no-scrollbar -mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+            <div className="flex gap-3 overflow-hidden">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48 w-52 shrink-0 sm:h-60 sm:w-64" />)}</div>
+          ) : adList.length > 0 ? (
+            <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:gap-4 sm:px-0">
               {adList.map((a) => (
-                <div key={a.id} className="w-[250px] shrink-0 snap-start overflow-hidden rounded-[22px] border border-[#e9e2d5] bg-white shadow-[0_1px_2px_rgba(60,45,20,0.05)]">
-                  <div className="relative aspect-[9/13] max-h-[280px] bg-black">
+                <div key={a.id} className="w-[218px] shrink-0 snap-start overflow-hidden rounded-[20px] border border-[#e9e2d5] bg-white shadow-[0_1px_2px_rgba(60,45,20,0.05)] sm:w-[250px] sm:rounded-[22px]">
+                  <div className="relative aspect-[9/11] max-h-[250px] bg-black sm:aspect-[9/13] sm:max-h-[280px]">
                     <video src={a.videoUrl} muted autoPlay loop playsInline className="h-full w-full object-cover" />
                     <span className="absolute left-2.5 top-2.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-bold text-white">{a.durationSec}s</span>
                   </div>
@@ -267,9 +284,21 @@ function HomeInner() {
                 </div>
               ))}
             </div>
+          ) : (
+            <div className="flex flex-col gap-3 rounded-[20px] border border-leaf/15 bg-gradient-to-r from-leaf/5 via-white to-amber-50 p-4 sm:flex-row sm:items-center sm:rounded-[22px] sm:p-5">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-leaf-deep shadow-sm">
+                <Film className="h-5 w-5" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-[14px] font-black sm:text-[15px]">Give your local store the spotlight</p>
+                <p className="mt-0.5 text-[12px] leading-relaxed text-ink/55 sm:text-[13px]">Sponsored stories and offers from nearby shops will appear here.</p>
+              </div>
+              <Link href="/auth?role=vendor&mode=signup" className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 self-start rounded-full bg-ink px-4 text-[12px] font-bold text-white transition hover:bg-gray-800 sm:self-center">
+                Advertise your store <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
           )}
-        </section>
-      )}
+      </section>
 
       {/* Live stores */}
       <section id="live-stores" className="scroll-mt-28 space-y-4">
@@ -293,7 +322,7 @@ function HomeInner() {
           </div>
         </div>
         {stores.loading && !stores.data ? (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-56" />)}</div>
+          <div className="flex gap-3 overflow-hidden sm:grid sm:grid-cols-2 sm:gap-4 xl:grid-cols-3">{[0, 1, 2].map((i) => <Skeleton key={i} className="h-48 w-[82vw] max-w-[320px] shrink-0 sm:h-56 sm:w-auto sm:max-w-none" />)}</div>
         ) : storeList.length === 0 ? (
           <div className="rounded-[24px] border border-[#e9e2d5] bg-white">
             <EmptyState
@@ -313,28 +342,10 @@ function HomeInner() {
             />
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {storeList.map((s) => <StoreCard key={s.id} s={s} />)}
+          <div className="no-scrollbar -mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 sm:pb-0 xl:grid-cols-3">
+            {storeList.map((s) => <StoreCard key={s.id} s={s} className="w-[82vw] max-w-[320px] shrink-0 snap-start sm:w-auto sm:max-w-none" />)}
           </div>
         )}
-      </section>
-
-      {/* Categories */}
-      <section className="space-y-3">
-        <div className="flex items-end justify-between gap-3">
-          <h2 className="text-[18px] font-black tracking-tight">Shop by category</h2>
-          {category && (
-            <button onClick={() => setCategory("")} className="text-[12.5px] font-bold text-leaf-deep hover:underline">
-              Clear filter
-            </button>
-          )}
-        </div>
-        <div className="no-scrollbar -mx-4 flex gap-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-          <CategoryTile label="All items" emoji="🛒" active={!category} onClick={() => setCategory("")} />
-          {CATEGORIES.map((c) => (
-            <CategoryTile key={c} label={c} emoji={CATEGORY_EMOJI[c] ?? "🛍️"} active={category === c} onClick={() => setCategory(category === c ? "" : c)} />
-          ))}
-        </div>
       </section>
 
       {/* Products */}
@@ -398,9 +409,9 @@ function ProductRail({ title, items }: { title: string; items: ShopProduct[] }) 
         <h2 className="text-[20px] font-black tracking-tight">{title}</h2>
         <p className="shrink-0 text-[12.5px] font-semibold text-ink/45">Swipe to explore</p>
       </div>
-      <div className="no-scrollbar -mx-4 flex snap-x gap-3.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
+      <div className="no-scrollbar -mx-4 flex snap-x gap-2.5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:gap-3.5 sm:px-0">
         {items.map((p) => (
-          <div key={p.id} className="w-[184px] shrink-0 snap-start sm:w-[204px]">
+          <div key={p.id} className="w-[150px] shrink-0 snap-start sm:w-[184px] lg:w-[204px]">
             <ProductCard p={p} compact />
           </div>
         ))}
@@ -411,16 +422,11 @@ function ProductRail({ title, items }: { title: string; items: ShopProduct[] }) 
 
 function CategoryTile({ label, emoji, active, onClick }: { label: string; emoji: string; active: boolean; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="group flex w-[72px] shrink-0 flex-col items-center gap-1.5" aria-pressed={active}>
-      <span
-        className={cn(
-          "grid h-14 w-14 place-items-center rounded-full border text-[26px] shadow-sm transition duration-300 group-hover:-translate-y-0.5",
-          active ? "border-leaf bg-leaf/10 ring-2 ring-leaf/30" : "border-[#e9e2d5] bg-white",
-        )}
-      >
+    <button onClick={onClick} className={cn("group flex h-[62px] w-[116px] shrink-0 snap-start items-center gap-2 rounded-2xl border px-2.5 text-left shadow-sm transition duration-200 sm:h-[68px] sm:w-[142px] sm:gap-2.5 sm:px-3", active ? "border-leaf bg-leaf/5 ring-1 ring-leaf/20" : "border-[#e9e2d5] bg-white hover:border-leaf/30")} aria-pressed={active}>
+      <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl text-[20px] sm:h-10 sm:w-10 sm:text-[22px]", active ? "bg-leaf/10" : "bg-gray-50")}>
         {emoji}
       </span>
-      <span className={cn("line-clamp-2 text-center text-[11px] font-bold leading-tight", active ? "text-leaf-deep" : "text-ink/70")}>{label}</span>
+      <span className={cn("line-clamp-2 text-[10.5px] font-bold leading-tight sm:text-[11px]", active ? "text-leaf-deep" : "text-ink/70")}>{label}</span>
     </button>
   );
 }
